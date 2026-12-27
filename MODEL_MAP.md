@@ -8,6 +8,8 @@ A low count is necessary, not sufficient. Close-up renders have not been compare
 
 ## Newest base (27 Dec 2026)
 
+stepI (`..._BASE_stepI_redpatches.glb`, script `scripts/base_turnfaces.py` run on stepH): inward-facing pieces at hip pockets, underarms and lower sides turned outward (no shape change). Not yet approved by Manny. A jagged sliver remains low on each side behind the sleeve.
+
 stepH (`..._BASE_stepH_frontlower.glb`, script `scripts/base_frontlower.py` run on stepG): lower front edges (y 1.03 to 1.21) rebuilt, loose scraps gone. Not yet approved by Manny. Small jog at the bottom by the button remains; neck holes 39.
 
 stepG (`..._BASE_stepG_frontjoin.glb`, script `scripts/base_frontjoin.py` run on stepF): speckled line on the front join pressed flat. Not yet approved by Manny. Small barb near the button remains; neck holes 39.
