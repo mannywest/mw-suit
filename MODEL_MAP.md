@@ -7,6 +7,8 @@ Checked with `python3 scripts/check_all.py FILE.glb [PREVIOUS.glb]` (neck holes 
 A low count is necessary, not sufficient. Close-up renders have not been compared yet.
 
 ## Newest base (27 Dec 2026)
+**stepL_backfaired** (MW_Tailleur_suit_v4_BASE_stepL_backfaired.glb, scripts/base_backsmooth.py, input stepK): upper back and shoulder dents faired onto one smooth surface, crease along the old join closed, long stitching triangles on the back cut shorter (body 40,336 tris). Validator 0 errors.
+
 **stepK_threads** (MW_Tailleur_suit_v4_BASE_stepK_threads.glb, scripts/base_threads.py, input stepJ): two loose threads in front of the chest removed, inside-out pieces beside and behind the sleeves turned outward, one missing side-wall triangle patched. Validator 0 errors.
 
 
