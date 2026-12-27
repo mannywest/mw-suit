@@ -50,6 +50,7 @@ def front_edge(s):          # where the base front opening is, as |x| signed, pe
 B=np.array((.001,1.12));TIP=np.array((.159,1.409));V=np.array((.113,1.396));G=np.array((.064,1.446));CP=np.array((.141,1.4115));CPL=CP-(0,.0008)   # satin runs up to the collar end: hairline slit only
 outer=PchipInterpolator([1.12,1.147,1.179,1.22,1.262,1.306,1.341,1.371,1.408],[.001,.027,.052,.079,.102,.124,.138,.149,.158])
 NU,NV=90,26
+OVER=.003   # roll edge overlaps the jacket edge near the neck (no see-through there)
 meshes=[]   # (points, tris, uv)
 def grid_tris(n,m,off=0):
     idx=np.arange(n*m).reshape(n,m)+off;t=[]
@@ -71,7 +72,7 @@ def wall(line,depth,uv,out):
 gorge_line={}
 for s in (1,-1):
     edge=front_edge(s);u=np.linspace(0,1,NU)
-    yI=B[1]+u*(G[1]-B[1]);I=np.c_[edge(yI),yI];I[0]=B;I[-1]=G
+    yI=B[1]+u*(G[1]-B[1]);I=np.c_[edge(yI)-OVER*np.clip(1-np.abs(yI-1.41)/.05,0,1),yI];I[0]=B;I[-1]=G
     yO=B[1]+u*(TIP[1]-B[1]);O=np.c_[outer(yO),yO]
     vv=np.linalg.norm(V-G)/(np.linalg.norm(V-G)+np.linalg.norm(TIP-V))
     v=np.linspace(0,1,NV);v[np.argmin(np.abs(v-vv))]=vv
