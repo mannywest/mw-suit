@@ -6,6 +6,11 @@ LATEST = newest of its kind. OLD = earlier step, safe to ignore. UNSURE = I coul
 Checked with `python3 scripts/check_all.py FILE.glb [PREVIOUS.glb]` (neck holes from 6 angles, shirt poke-through, validator).
 A low count is necessary, not sufficient. Close-up renders have not been compared yet.
 
+## Newest base (27 Dec 2026)
+
+`MW_Tailleur_suit_v4_BASE_stepE_newneck.glb`: neck and shoulders rebuilt by `scripts/base_newneck.py` from stepD. Neck holes 27, shirt poke 0, validator 0 errors.
+Still open: a small dent each side, a crease lower on the back, ragged front edge, double-sided material. Seam points: `MW_seam_points.json`.
+
 ## 1. What the website uses now (configurator/public/models, matched by triangle counts)
 
 | Website file | Built from | Neck holes | Shirt poke | Note |

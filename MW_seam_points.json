@@ -1,0 +1,31 @@
+{
+ "units": "metres, Y up, +Z front",
+ "model": "MW_Tailleur_suit_v4_BASE_stepE_newneck.glb",
+ "points": {
+  "back_neck": [
+   -0.0,
+   1.4479,
+   -0.0843
+  ],
+  "shoulder_neg_x": [
+   -0.0762,
+   1.455,
+   -0.0125
+  ],
+  "shoulder_pos_x": [
+   0.0763,
+   1.4551,
+   -0.0125
+  ],
+  "gorge_neg_x": [
+   -0.0613,
+   1.4211,
+   0.0472
+  ],
+  "gorge_pos_x": [
+   0.0614,
+   1.4206,
+   0.0464
+  ]
+ }
+}
