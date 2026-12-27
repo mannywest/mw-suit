@@ -40,15 +40,21 @@ fit=fit.reshape(ny,nx)
 def surf(x,y):
     i=np.clip((x-xs[0])/H,0,nx-1.001);j=np.clip((y-ys[0])/H,0,ny-1.001);a=i.astype(int);b=j.astype(int);u=i-a;v=j-b
     return (fit[b,a]*(1-u)+fit[b,a+1]*u)*(1-v)+(fit[b+1,a]*(1-u)+fit[b+1,a+1]*u)*v
+fpts=SF[SF[:,2]>.05];ftree=cKDTree(fpts[:,:2])
+def cloth_under(x,y,rad=.004):   # true outermost cloth at each point (the fitted surface cuts under the front closure)
+    out=np.full(x.size,-9.0)
+    for k,n in enumerate(ftree.query_ball_point(np.c_[x.ravel(),y.ravel()],rad)):
+        if n: out[k]=fpts[n,2].max()
+    return out.reshape(x.shape)
 def front_edge(s):          # where the base front opening is, as |x| signed, per height
     yy=np.arange(1.19,1.4301,.006);ex=[]
     for y in yy:
         q=SF[(np.abs(SF[:,1]-y)<.003)&(SF[:,2]>0)&(SF[:,0]*s>0)&(SF[:,0]*s<.14)];ex.append((q[:,0]*s).min())
-    yy=np.r_[1.12,1.15,yy,1.446];ex=np.r_[.001,.011,ex,.064]
+    yy=np.r_[1.12,1.15,yy,1.446];ex=np.r_[.000,.011,ex,.064]
     c=np.polyfit(yy,ex,4);return lambda y:np.polyval(c,y)
 # ---- design (front view, metres): button point, outer edge, peak, gorge
-B=np.array((.001,1.12));TIP=np.array((.159,1.409));V=np.array((.113,1.396));G=np.array((.064,1.446));CP=np.array((.141,1.4115));CPL=CP-(0,.0008)   # satin runs up to the collar end: hairline slit only
-outer=PchipInterpolator([1.12,1.147,1.179,1.22,1.262,1.306,1.341,1.371,1.408],[.001,.027,.052,.079,.102,.124,.138,.149,.158])
+B=np.array((-.009,1.090)); BW=.016;TIP=np.array((.159,1.409));V=np.array((.113,1.396));G=np.array((.064,1.446));CP=np.array((.141,1.4115));CPL=CP-(0,.0008)   # satin runs up to the collar end: hairline slit only
+outer=PchipInterpolator([1.090,1.12,1.147,1.179,1.22,1.262,1.306,1.341,1.371,1.408],[B[0]+BW,.022,.036,.056,.079,.102,.124,.138,.149,.158])
 NU,NV=90,26
 OVER=.003   # roll edge overlaps the jacket edge near the neck (no see-through there)
 meshes=[]   # (points, tris, uv)
@@ -72,7 +78,9 @@ def wall(line,depth,uv,out):
 gorge_line={}
 for s in (1,-1):
     edge=front_edge(s);u=np.linspace(0,1,NU)
-    yI=B[1]+u*(G[1]-B[1]);I=np.c_[edge(yI)-OVER*np.clip(1-np.abs(yI-1.41)/.05,0,1),yI];I[0]=B;I[-1]=G
+    yI=B[1]+u*(G[1]-B[1]);I=np.c_[edge(np.maximum(yI,1.23))-OVER*np.clip(1-np.abs(yI-1.41)/.05,0,1),yI]
+    low=yI<1.23;I[low,0]=PchipInterpolator([B[1],1.12,1.147,1.19,1.23],[B[0],-.0078,.0015,float(edge(1.19))-.001,float(edge(1.23))])(yI[low]);I[0]=B;I[-1]=G
+    I[:,0]-=.003*np.clip((yI-1.14)/.04,0,1)*np.clip((1.34-yI)/.05,0,1)   # a touch over the jacket edge, so none of it peeks past from an angle
     yO=B[1]+u*(TIP[1]-B[1]);O=np.c_[outer(yO),yO]
     vv=np.linalg.norm(V-G)/(np.linalg.norm(V-G)+np.linalg.norm(TIP-V))
     v=np.linspace(0,1,NV);v[np.argmin(np.abs(v-vv))]=vv
@@ -92,12 +100,18 @@ for s in (1,-1):
         z=(A@np.linalg.lstsq(A,tgt,rcond=None)[0]);tgt=tgt+np.maximum(0,floor-z)*.9-np.maximum(0,z-ceil)*.6
     z=np.maximum(np.minimum(z,ceil+.0008),floor-.0006).reshape(x.shape)
     jv=np.argmin(np.abs(v-vv));z[-1,1:jv]-=.0018;z[-2,1:jv]-=.0005      # the gorge seam: a shallow groove the collar meets
+    low=np.clip((1.16-y)/.03,0,1);need=np.maximum(0,cloth_under(x,y)+.0016-z)*low
+    for it in range(60):    # ease the lift into its neighbours so it does not leave a step
+        a=need.copy();a[1:-1]=(need[:-2]+need[2:]+2*need[1:-1])/4;a[:,1:-1]=(a[:,:-2]+a[:,2:]+2*a[:,1:-1])/4;need=np.maximum(need,a)
+    z=z+need
+    z=z+s*.0012*np.clip((1.16-y)/.05,0,1)      # wearer's left crosses over the right, as on a real front
     pts=np.stack([x,y,z],-1);uv=np.stack([33.8*x,-33.5*y+1.2],-1)
     front=lambda c:np.tile((0,0,1.),(len(c),1))
     add_part(pts.reshape(-1,3),grid_tris(NU,NV),uv.reshape(-1,2),front)
     d=0.
+    wall(pts[0,:],np.array((0,0,.006)),uv[0,:],lambda c:np.tile((0,-1.,0),(len(c),1)))   # bottom end
     wall(pts[:,-1],d,uv[:,-1],lambda c,s=s:np.c_[np.full(len(c),s),np.zeros(len(c)),np.zeros(len(c))])   # outer edge
-    wall(pts[:,0],np.array((0,0,.007)),uv[:,0],lambda c,s=s:np.c_[np.full(len(c),-s),np.zeros(len(c)),np.zeros(len(c))])
+    wall(pts[:,0],np.c_[np.zeros((NU,2)),np.where(cloth_under(pts[:,0,0],pts[:,0,1])>-8,np.clip(pts[:,0,2]-cloth_under(pts[:,0,0],pts[:,0,1])+.001,.0025,.007),.0025)],uv[:,0],lambda c,s=s:np.c_[np.full(len(c),-s),np.zeros(len(c)),np.zeros(len(c))])
     j=np.argmin(np.abs(v-vv));wall(pts[-1,j:],d,uv[-1,j:],lambda c:np.tile((0,1.,0),(len(c),1)))        # peak top edge
     gorge_line[s]=(pts[-1,:j+1],v[:j+1]/vv)
     if s==1 and not os.environ.get('NOHOLE'):     # the buttonhole on the wearer's left lapel (the web copy leaves it out: the app draws its own)
