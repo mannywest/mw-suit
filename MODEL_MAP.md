@@ -8,6 +8,7 @@ A low count is necessary, not sufficient. Close-up renders have not been compare
 
 ## Newest base (27 Dec 2026)
 **PEAK_plug_v1** (MW_Tailleur_suit_v4_PEAK_plug_v1.glb, scripts/lapel_peak.py, input stepL_backfaired): first plug-in peak lapel and collar (primitive Jacket_Lapel_Peak) on the clean base. Validator 0 errors. Neck hole pixels 82 (limit 50). Not yet seen by Manny. stepL remains the base without lapel.
+- MW_Tailleur_suit_v4_PEAK_plug_v2.glb: CURRENT peak lapel. v1 reshaped to reference_peak_lapel.png (wider upper lapel, collar point further out, peak tip slightly lower, buttonhole). Script: scripts/lapel_peak.py on stepL. Still differs from photo: jacket fronts open below the lapels (base).
 
 **stepL_backfaired** (MW_Tailleur_suit_v4_BASE_stepL_backfaired.glb, scripts/base_backsmooth.py, input stepK): upper back and shoulder dents faired onto one smooth surface, crease along the old join closed, long stitching triangles on the back cut shorter (body 40,336 tris). Validator 0 errors.
 

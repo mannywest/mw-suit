@@ -1,3 +1,4 @@
+# v2: outline measured from reference_peak_lapel.png (wider at the top, flatter peak top, collar point further out, buttonhole)
 # Peak lapel as a plug-in part (new primitive Jacket_Lapel_Peak) built on the clean base. Base cloth is not touched.
 # run: python3 scripts/lapel_peak.py base.glb out.glb
 import sys,os,numpy as np
@@ -43,8 +44,8 @@ def front_edge(s):          # where the base front opening is, as |x| signed, pe
     yy=np.r_[1.12,1.15,yy,1.437];ex=np.r_[.001,.011,ex,.0635]
     c=np.polyfit(yy,ex,4);return lambda y:np.polyval(c,y)
 # ---- design (front view, metres): button point, outer edge, peak, gorge
-B=np.array((.001,1.12));TIP=np.array((.150,1.420));V=np.array((.109,1.394));G=np.array((.0635,1.437));CP=np.array((.118,1.412))
-outer=PchipInterpolator([1.12,1.17,1.23,1.29,1.35,1.385,1.42],[.001,.047,.087,.114,.132,.140,.150])
+B=np.array((.001,1.12));TIP=np.array((.158,1.408));V=np.array((.113,1.396));G=np.array((.0635,1.437));CP=np.array((.140,1.4125))
+outer=PchipInterpolator([1.12,1.147,1.179,1.22,1.262,1.306,1.341,1.371,1.408],[.001,.027,.052,.079,.102,.124,.138,.149,.158])
 NU,NV=90,26
 meshes=[]   # (points, tris, uv)
 def grid_tris(n,m,off=0):
@@ -94,6 +95,15 @@ for s in (1,-1):
     wall(pts[:,0],np.array((0,0,.007)),uv[:,0],lambda c,s=s:np.c_[np.full(len(c),-s),np.zeros(len(c)),np.zeros(len(c))])
     j=np.argmin(np.abs(v-vv));wall(pts[-1,j:],d,uv[-1,j:],lambda c:np.tile((0,1.,0),(len(c),1)))        # peak top edge
     gorge_line[s]=(pts[-1,:j+1],v[:j+1]/vv)
+    if s==1:     # the buttonhole on the wearer's left lapel
+        a=np.array((.111,1.355));b=np.array((.132,1.366));tt=np.linspace(0,1,24);cl=a+tt[:,None]*(b-a)
+        nr=np.array((-(b-a)[1],(b-a)[0]));nr/=np.linalg.norm(nr);across=np.linspace(-1,1,7);half=.0022*np.sqrt(np.clip(1-(2*tt-1)**6,0.05,1))
+        q=cl[:,None]+nr*(half[:,None]*across[None])[...,None]
+        sheet=pts.reshape(-1,3);st_=cKDTree(sheet[:,:2])
+        def onz(xy):
+            d_,k_=st_.query(xy,k=6);w_=1/(d_+1e-4);return (sheet[k_,2]*w_).sum(-1)/w_.sum(-1)
+        bz=onz(q.reshape(-1,2)).reshape(24,7)+.0004+np.array((0,.0009,.0004,-.0001,.0004,.0009,0))[None,:]
+        hp=np.dstack([q,bz]);add_part(hp.reshape(-1,3),grid_tris(24,7),np.stack([33.8*q[...,0],-33.5*q[...,1]+1.2],-1).reshape(-1,2),front)
 # ---- collar: back of neck to the gorge, one piece per side
 def on_body(p,off):
     _,k=tree.query(p,k=40);q=S[k].mean(0);n=SN[k].mean(0);n/=np.linalg.norm(n)
@@ -123,7 +133,7 @@ for s in (1,-1):
     gl,gv=gorge_line[s];Gp,Vp=gl[0],gl[-1]
     t=np.linspace(0,1,NT)
     roll=spline([(0,1.4740,-.0900),(.040*s,1.4745,-.079),(.066*s,1.473,-.050),(.073*s,1.467,-.016),(.066*s,1.453,.022),Gp],t)
-    out_c=[on_body(M*np.array(p),.0042) for p in [(0,1.425,-.11),(.050,1.428,-.10),(.092,1.445,-.062),(.108,1.448,-.028),(.116,1.432,.012)]]
+    out_c=[on_body(M*np.array(p),.0042) for p in [(0,1.425,-.11),(.050,1.428,-.10),(.092,1.445,-.062),(.108,1.448,-.028),(.128,1.430,.008)]]
     cp=zf((CP[0]*s,CP[1]),.0050);tc=.90
     out=np.where((t<=tc)[:,None],spline(out_c+[cp],np.clip(t/tc,0,1)),cp+np.clip((t-tc)/(1-tc),0,1)[:,None]*(Vp-cp))
     w=np.linspace(0,1,NW)
