@@ -10,7 +10,8 @@ A low count is necessary, not sufficient. Close-up renders have not been compare
 **PEAK_plug_v1** (MW_Tailleur_suit_v4_PEAK_plug_v1.glb, scripts/lapel_peak.py, input stepL_backfaired): first plug-in peak lapel and collar (primitive Jacket_Lapel_Peak) on the clean base. Validator 0 errors. Neck hole pixels 82 (limit 50). Not yet seen by Manny. stepL remains the base without lapel.
 - MW_Tailleur_suit_v4_PEAK_plug_v2.glb: Older. v1 reshaped to reference_peak_lapel.png (wider upper lapel, collar point further out, peak tip slightly lower, buttonhole). Script: scripts/lapel_peak.py on stepL. Still differs from photo: jacket fronts open below the lapels (base).
 - MW_Tailleur_suit_v4_BASE_stepM_closedfront.glb: stepL with the front closed below the lapels (overlap flap) and the upper button moved up. Script: scripts/base_closefront.py.
-- MW_Tailleur_suit_v4_PEAK_plug_v3.glb: CURRENT peak lapel, on stepM. Collar is its own part, material Jacket_Lapel_Peak_Collar, in jacket cloth; only Jacket_Lapel_Peak takes satin. The app (src/main.ts) must show the collar part with the peak lapel (not yet done).
+- MW_Tailleur_suit_v4_PEAK_plug_v3.glb: Older, on stepM. Collar is its own part, material Jacket_Lapel_Peak_Collar, in jacket cloth; only Jacket_Lapel_Peak takes satin. The app (src/main.ts) must show the collar part with the peak lapel (not yet done).
+- MW_Tailleur_suit_v4_PEAK_plug_v4.glb: CURRENT peak lapel. v3 with the satin taken up to the collar end, leaving a hairline slit at the notch as in the photo (on stepM).
 
 **stepL_backfaired** (MW_Tailleur_suit_v4_BASE_stepL_backfaired.glb, scripts/base_backsmooth.py, input stepK): upper back and shoulder dents faired onto one smooth surface, crease along the old join closed, long stitching triangles on the back cut shorter (body 40,336 tris). Validator 0 errors.
 

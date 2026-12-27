@@ -47,7 +47,7 @@ def front_edge(s):          # where the base front opening is, as |x| signed, pe
     yy=np.r_[1.12,1.15,yy,1.446];ex=np.r_[.001,.011,ex,.064]
     c=np.polyfit(yy,ex,4);return lambda y:np.polyval(c,y)
 # ---- design (front view, metres): button point, outer edge, peak, gorge
-B=np.array((.001,1.12));TIP=np.array((.158,1.408));V=np.array((.113,1.396));G=np.array((.064,1.446));CP=np.array((.140,1.4125))
+B=np.array((.001,1.12));TIP=np.array((.159,1.409));V=np.array((.113,1.396));G=np.array((.064,1.446));CP=np.array((.141,1.4115));CPL=CP-(0,.0008)   # satin runs up to the collar end: hairline slit only
 outer=PchipInterpolator([1.12,1.147,1.179,1.22,1.262,1.306,1.341,1.371,1.408],[.001,.027,.052,.079,.102,.124,.138,.149,.158])
 NU,NV=90,26
 meshes=[]   # (points, tris, uv)
@@ -75,7 +75,8 @@ for s in (1,-1):
     yO=B[1]+u*(TIP[1]-B[1]);O=np.c_[outer(yO),yO]
     vv=np.linalg.norm(V-G)/(np.linalg.norm(V-G)+np.linalg.norm(TIP-V))
     v=np.linspace(0,1,NV);v[np.argmin(np.abs(v-vv))]=vv
-    top=np.where((v<=vv)[:,None],G+(v/vv)[:,None]*(V-G),V+((v-vv)/(1-vv))[:,None]*(TIP-V))
+    vc=vv+(1-vv)*np.linalg.norm(CPL-V)/(np.linalg.norm(CPL-V)+np.linalg.norm(TIP-CPL));v[np.argmin(np.abs(v-vc))]=vc
+    top=np.where((v<=vv)[:,None],G+(v/vv)[:,None]*(V-G),np.where((v<=vc)[:,None],V+((v-vv)/(vc-vv))[:,None]*(CPL-V),CPL+((v-vc)/(1-vc))[:,None]*(TIP-CPL)))
     xy=(1-v)[None,:,None]*I[:,None]+v[None,:,None]*O[:,None]+(u**3)[:,None,None]*(top-((1-v)[:,None]*G+v[:,None]*TIP))[None]
     x,y=xy[...,0]*s,xy[...,1]
     # lift off the chest: rounded fold at the roll line, flat body, thin outer edge
