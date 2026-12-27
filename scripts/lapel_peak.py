@@ -16,15 +16,18 @@ base=[p for p in mesh.primitives if g.materials[p.material].name=='Jacket_Wool']
 acc=lambda i,n:_read(g,bytes(blob),i,n,CT.get(g.accessors[i].componentType,'<f4'))
 P=acc(base.attributes.POSITION,3).astype(float);F=acc(base.indices,1).astype(int).reshape(-1,3);U0=acc(base.attributes.TEXCOORD_0,2)
 # ---- sample the base surface
-rng=np.random.default_rng(1);T=P[F];fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(fn,axis=1);fn/=ar[:,None]+1e-12
-sel=(T[:,:,1].max(1)>1.08)&(np.abs(T[:,:,0]).min(1)<.19)
-k=rng.choice(np.where(sel)[0],600000,p=ar[sel]/ar[sel].sum());r=rng.random((len(k),2));m=r.sum(1)>1;r[m]=1-r[m]
-S=T[k,0]+r[:,:1]*(T[k,1]-T[k,0])+r[:,1:]*(T[k,2]-T[k,0]);tree=cKDTree(S);SN=fn[k]
+T=P[F];fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(fn,axis=1);fn/=ar[:,None]+1e-12
+def sample(ymin,seed,count):
+    rng=np.random.default_rng(seed);sel=(T[:,:,1].max(1)>ymin)&(np.abs(T[:,:,0]).min(1)<.19)
+    k=rng.choice(np.where(sel)[0],count,p=ar[sel]/ar[sel].sum());r=rng.random((len(k),2));m=r.sum(1)>1;r[m]=1-r[m]
+    return T[k,0]+r[:,:1]*(T[k,1]-T[k,0])+r[:,1:]*(T[k,2]-T[k,0]),fn[k]
+# neck work samples only above the front closure, so closing the front cannot change the collar
+S,SN=sample(1.20,3,600000);tree=cKDTree(S);SF,_=sample(1.08,4,600000)
 # front height field (outermost z), smoothed so the lapel is glassy even over old creases
 H=.002;xs=np.arange(-.18,.1801,H);ys=np.arange(1.09,1.4701,H);nx,ny=len(xs),len(ys)
-Z=np.full((ny,nx),-9.0);fr=(S[:,2]>-.02)
-i=((S[fr,0]-xs[0])/H).round().astype(int);j=((S[fr,1]-ys[0])/H).round().astype(int);ok=(i>=0)&(i<nx)&(j>=0)&(j<ny)
-np.maximum.at(Z,(j[ok],i[ok]),S[fr,2][ok])
+Z=np.full((ny,nx),-9.0);fr=(SF[:,2]>-.02)
+i=((SF[fr,0]-xs[0])/H).round().astype(int);j=((SF[fr,1]-ys[0])/H).round().astype(int);ok=(i>=0)&(i<nx)&(j>=0)&(j<ny)
+np.maximum.at(Z,(j[ok],i[ok]),SF[fr,2][ok])
 have=Z>-8;idx=np.arange(nx*ny).reshape(ny,nx)
 def D2(q):
     n=len(q);return sparse.csr_matrix((np.tile([1.,-2,1],n),(np.repeat(np.arange(n),3),q.ravel())),(n,nx*ny))
@@ -40,11 +43,11 @@ def surf(x,y):
 def front_edge(s):          # where the base front opening is, as |x| signed, per height
     yy=np.arange(1.19,1.4301,.006);ex=[]
     for y in yy:
-        q=S[(np.abs(S[:,1]-y)<.003)&(S[:,2]>0)&(S[:,0]*s>0)&(S[:,0]*s<.14)];ex.append((q[:,0]*s).min())
-    yy=np.r_[1.12,1.15,yy,1.437];ex=np.r_[.001,.011,ex,.0635]
+        q=SF[(np.abs(SF[:,1]-y)<.003)&(SF[:,2]>0)&(SF[:,0]*s>0)&(SF[:,0]*s<.14)];ex.append((q[:,0]*s).min())
+    yy=np.r_[1.12,1.15,yy,1.446];ex=np.r_[.001,.011,ex,.064]
     c=np.polyfit(yy,ex,4);return lambda y:np.polyval(c,y)
 # ---- design (front view, metres): button point, outer edge, peak, gorge
-B=np.array((.001,1.12));TIP=np.array((.158,1.408));V=np.array((.113,1.396));G=np.array((.0635,1.437));CP=np.array((.140,1.4125))
+B=np.array((.001,1.12));TIP=np.array((.158,1.408));V=np.array((.113,1.396));G=np.array((.064,1.446));CP=np.array((.140,1.4125))
 outer=PchipInterpolator([1.12,1.147,1.179,1.22,1.262,1.306,1.341,1.371,1.408],[.001,.027,.052,.079,.102,.124,.138,.149,.158])
 NU,NV=90,26
 meshes=[]   # (points, tris, uv)
@@ -105,6 +108,7 @@ for s in (1,-1):
         bz=onz(q.reshape(-1,2)).reshape(24,7)+.0004+np.array((0,.0009,.0004,-.0001,.0004,.0009,0))[None,:]
         hp=np.dstack([q,bz]);add_part(hp.reshape(-1,3),grid_tris(24,7),np.stack([33.8*q[...,0],-33.5*q[...,1]+1.2],-1).reshape(-1,2),front)
 # ---- collar: back of neck to the gorge, one piece per side
+n_lapel=len(meshes)
 def on_body(p,off):
     _,k=tree.query(p,k=40);q=S[k].mean(0);n=SN[k].mean(0);n/=np.linalg.norm(n)
     out=p-np.array((0,1.33,-.02))
@@ -133,13 +137,13 @@ for s in (1,-1):
     gl,gv=gorge_line[s];Gp,Vp=gl[0],gl[-1]
     t=np.linspace(0,1,NT)
     roll=spline([(0,1.4740,-.0900),(.040*s,1.4745,-.079),(.066*s,1.473,-.050),(.073*s,1.467,-.016),(.066*s,1.453,.022),Gp],t)
-    out_c=[on_body(M*np.array(p),.0042) for p in [(0,1.425,-.11),(.050,1.428,-.10),(.092,1.445,-.062),(.108,1.448,-.028),(.128,1.430,.008)]]
-    cp=zf((CP[0]*s,CP[1]),.0050);tc=.90
+    out_c=[on_body(M*np.array(p),o) for p,o in zip([(0,1.425,-.11),(.050,1.428,-.10),(.092,1.445,-.062),(.108,1.448,-.028),(.128,1.430,.008)],(.0042,.0042,.0038,.0030,.0028))]
+    cp=zf((CP[0]*s,CP[1]),.0038);tc=.90
     out=np.where((t<=tc)[:,None],spline(out_c+[cp],np.clip(t/tc,0,1)),cp+np.clip((t-tc)/(1-tc),0,1)[:,None]*(Vp-cp))
     w=np.linspace(0,1,NW)
     pts=(1-w)[None,:,None]*roll[:,None]+w[None,:,None]*out[:,None]
     rad=pts-np.array((0,1.40,-.015));rad/=np.linalg.norm(rad,axis=2)[...,None]
-    pts=pts+rad*(.0045*np.sin(np.pi*w))[None,:,None]*np.clip((1-t)*2.2-.25,0,1)[:,None,None]
+    pts=pts+rad*(.003*np.sin(np.pi*w))[None,:,None]*np.clip((1-t)*2.2-.6,0,1)[:,None,None]
     for k in range(NT-1):      # never sink into the body
         for l in range(1,NW):
             p=pts[k,l];d,q=tree.query(p);n=SN[q]
@@ -165,28 +169,34 @@ for s in (1,-1):
     rim=st[:,-1];rimi=(st-rad_in(st)*.0008)[:,-1]
     wall(rim,rim-rimi,np.stack([33.8*arc*s,np.full(NT,-33.5*1.475+1.2)],-1),lambda c:np.tile((0,1.,0),(len(c),1)))
     depth=pts[:,-1]-np.array([on_body(p,0) for p in pts[:,-1]]);ln=np.linalg.norm(depth,axis=1)[:,None]
-    wall(pts[:,-1],depth*np.minimum(1,.005/(ln+1e-9)),uv[:,-1],outn)
+    wall(pts[:,-1],depth*np.minimum(1,.0022/(ln+1e-9)),uv[:,-1],outn)
 # ---- join, smooth normals per piece, write
-AP=[];AF=[];AU=[];AN=[];o=0
-for pts,tr,uv in meshes:
-    n=np.zeros_like(pts);f=np.cross(pts[tr[:,1]]-pts[tr[:,0]],pts[tr[:,2]]-pts[tr[:,0]])
-    for c in range(3): np.add.at(n,tr[:,c],f)
-    l=np.linalg.norm(n,axis=1);n[l<1e-12]=(0,0,1);n/=np.linalg.norm(n,axis=1)[:,None]
-    AP.append(pts);AF.append(tr+o);AU.append(uv);AN.append(n);o+=len(pts)
-AP,AF,AU,AN=map(np.vstack,(AP,AF,AU,AN))
-mid=np.abs(AP[:,0])<2e-4;AN[mid,0]=0;AN/=np.linalg.norm(AN,axis=1)[:,None]+1e-12
-use=np.unique(AF);mp=-np.ones(len(AP),int);mp[use]=np.arange(len(use));AF=mp[AF];AP,AU,AN=AP[use],AU[use],AN[use]
-names=[m.name for m in g.materials]
-if 'Jacket_Lapel_Peak' not in names:
-    import copy;mt=copy.deepcopy(g.materials[base.material]);mt.name='Jacket_Lapel_Peak';g.materials.append(mt);names.append(mt.name)
+def joined(part):
+    AP=[];AF=[];AU=[];AN=[];o=0
+    for pts,tr,uv in part:
+        n=np.zeros_like(pts);f=np.cross(pts[tr[:,1]]-pts[tr[:,0]],pts[tr[:,2]]-pts[tr[:,0]])
+        for c in range(3): np.add.at(n,tr[:,c],f)
+        l=np.linalg.norm(n,axis=1);n[l<1e-12]=(0,0,1);n/=np.linalg.norm(n,axis=1)[:,None]
+        AP.append(pts);AF.append(tr+o);AU.append(uv);AN.append(n);o+=len(pts)
+    AP,AF,AU,AN=map(np.vstack,(AP,AF,AU,AN))
+    mid=np.abs(AP[:,0])<2e-4;AN[mid,0]=0;AN/=np.linalg.norm(AN,axis=1)[:,None]+1e-12
+    use=np.unique(AF);mp=-np.ones(len(AP),int);mp[use]=np.arange(len(use));return AP[use],mp[AF],AU[use],AN[use]
 def add(arr,typ,ct=5126,tg=34962,mm=False):
     while len(blob)%4: blob.append(0)
     g.bufferViews.append(BufferView(buffer=0,byteOffset=len(blob),byteLength=arr.nbytes,target=tg));blob.extend(arr.tobytes())
     a=Accessor(bufferView=len(g.bufferViews)-1,componentType=ct,count=len(arr),type=typ)
     if mm: a.min=arr.min(0).tolist();a.max=arr.max(0).tolist()
     g.accessors.append(a);return len(g.accessors)-1
-A0=np.tile(U0.mean(0).clip(0),(len(AP),1))
-mesh.primitives.append(Primitive(attributes=Attributes(POSITION=add(AP.astype('<f4'),'VEC3',mm=True),NORMAL=add(AN.astype('<f4'),'VEC3'),TEXCOORD_0=add(A0.astype('<f4'),'VEC2'),TEXCOORD_1=add(AU.astype('<f4'),'VEC2')),
-    indices=add(AF.astype('<u4').ravel(),'SCALAR',5125,34963),material=names.index('Jacket_Lapel_Peak')))
+import copy
+# lapels = satin-able part; collar = body cloth, its own material name so the app can show it with the peak lapel
+for name,part in (('Jacket_Lapel_Peak',meshes[:n_lapel]),('Jacket_Lapel_Peak_Collar',meshes[n_lapel:])):
+    AP,AF,AU,AN=joined(part)
+    names=[m.name for m in g.materials]
+    if name not in names:
+        mt=copy.deepcopy(g.materials[base.material]);mt.name=name;g.materials.append(mt);names.append(name)
+    A0=np.tile(U0.mean(0).clip(0),(len(AP),1))
+    mesh.primitives.append(Primitive(attributes=Attributes(POSITION=add(AP.astype('<f4'),'VEC3',mm=True),NORMAL=add(AN.astype('<f4'),'VEC3'),TEXCOORD_0=add(A0.astype('<f4'),'VEC2'),TEXCOORD_1=add(AU.astype('<f4'),'VEC2')),
+        indices=add(AF.astype('<u4').ravel(),'SCALAR',5125,34963),material=names.index(name)))
+    print(name,'tris',len(AF))
 g.buffers[0].byteLength=len(blob);g.set_binary_blob(bytes(blob));g.save_binary(sys.argv[2])
-print('lapel tris',len(AF))
+
