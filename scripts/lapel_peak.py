@@ -100,7 +100,7 @@ for s in (1,-1):
     wall(pts[:,0],np.array((0,0,.007)),uv[:,0],lambda c,s=s:np.c_[np.full(len(c),-s),np.zeros(len(c)),np.zeros(len(c))])
     j=np.argmin(np.abs(v-vv));wall(pts[-1,j:],d,uv[-1,j:],lambda c:np.tile((0,1.,0),(len(c),1)))        # peak top edge
     gorge_line[s]=(pts[-1,:j+1],v[:j+1]/vv)
-    if s==1:     # the buttonhole on the wearer's left lapel
+    if s==1 and not os.environ.get('NOHOLE'):     # the buttonhole on the wearer's left lapel (the web copy leaves it out: the app draws its own)
         a=np.array((.111,1.355));b=np.array((.132,1.366));tt=np.linspace(0,1,24);cl=a+tt[:,None]*(b-a)
         nr=np.array((-(b-a)[1],(b-a)[0]));nr/=np.linalg.norm(nr);across=np.linspace(-1,1,7);half=.0022*np.sqrt(np.clip(1-(2*tt-1)**6,0.05,1))
         q=cl[:,None]+nr*(half[:,None]*across[None])[...,None]

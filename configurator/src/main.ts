@@ -39,7 +39,8 @@ let library: Fabric[] = [];
 let lapelMat: THREE.MeshPhysicalMaterial;
 const LAPEL_STYLES: { id: string; name: string; mat: string }[] = [{ id: 'notch', name: 'Notch lapel', mat: 'Jacket_Lapel' }, { id: 'peak', name: 'Peak lapel', mat: 'Jacket_Lapel_Peak' }, { id: 'shawl', name: 'Shawl lapel', mat: 'Jacket_Lapel_Shawl' }];
 const styleMeshes: Record<string, THREE.Mesh> = {}; let lapelStyle = 'notch';
-function setLapelStyle(id: string) { if (!styleMeshes[id]) return; lapelStyle = id; for (const [k, m] of Object.entries(styleMeshes)) m.visible = k === id && state.visible['jacket_body'] !== false; placeLapelHole(); render(); }
+let peakCollar: THREE.Mesh | undefined; // plug-in peak model: collar is its own part, cut from the jacket cloth
+function setLapelStyle(id: string) { if (!styleMeshes[id]) return; lapelStyle = id; for (const [k, m] of Object.entries(styleMeshes)) m.visible = k === id && state.visible['jacket_body'] !== false; if (peakCollar) peakCollar.visible = id === 'peak' && state.visible['jacket_body'] !== false; placeLapelHole(); render(); }
 // Lapel buttonhole: a stitched slot on the wearer's left lapel, laid on the lapel surface (found by a ray from the front). Thread colour follows the "Buttonhole thread" trim.
 const HOLE_X = 0.085, HOLE_Y = 1.33, HOLE_TILT = 0.2; // metres / radians; tune per look
 let holeMesh: THREE.Mesh | null = null;
@@ -94,11 +95,12 @@ function placeLapelHole() {
   if (!lm) return;
   if (!holeMesh) { holeMesh = makeHoleMesh(); scene.add(holeMesh); applyTrims(scene); }
   lm.updateWorldMatrix(true, false);
-  const hit = new THREE.Raycaster(new THREE.Vector3(HOLE_X, HOLE_Y, 1), new THREE.Vector3(0, 0, -1)).intersectObject(lm, false)[0];
+  const [hx, hy, tiltZ] = peakCollar && lapelStyle === 'peak' ? [0.1215, 1.3605, 0.48] : [HOLE_X, HOLE_Y, HOLE_TILT]; // the plug-in peak lapel sits its hole higher, as in the photo
+  const hit = new THREE.Raycaster(new THREE.Vector3(hx, hy, 1), new THREE.Vector3(0, 0, -1)).intersectObject(lm, false)[0];
   if (!hit || !hit.face) { holeMesh.visible = false; return; }
   const n = hit.face.normal.clone().transformDirection(lm.matrixWorld); if (n.z < 0) n.negate();
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-  const tilt = new THREE.Quaternion().setFromAxisAngle(n, HOLE_TILT);
+  const tilt = new THREE.Quaternion().setFromAxisAngle(n, tiltZ);
   holeMesh.quaternion.copy(tilt.multiply(q));
   holeMesh.position.copy(hit.point).addScaledVector(n, 0.0007); holeMesh.visible = state.visible['jacket_body'] !== false;
 }
@@ -369,6 +371,7 @@ function buildPanel() {
   inp.onchange = async () => { try { loadConfig(JSON.parse(await inp.files![0].text())); } catch (e) { msg.textContent = String(e instanceof Error ? e.message : e); } };
 }
 
+const modelName = () => { const id = new URLSearchParams(location.search).get('model') ?? 'shawl'; return id === 'peak' ? 'peak_plug' : id; }; // ?model=peak loads the new plug-in peak model
 async function init() {
   const base = import.meta.env.BASE_URL;
   library = (await (await fetch(base + 'fabrics/manifest.json')).json()).fabrics; await loadTrims();
@@ -377,7 +380,7 @@ async function init() {
   if (import.meta.env.VITE_EMBED) { // single-host build: model shipped as base64 in a .js module (host refuses .glb)
     const MID = new URLSearchParams(location.search).get('model') ?? 'shawl'; const { B64 } = MID === 'notch' ? await import('./model-notch') : MID === 'peak' ? await import('./model-peak') : await import('./model-shawl'); const bin = atob(B64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     gltf = await loader.parseAsync(u.buffer, '');
-  } else gltf = await loader.loadAsync(base + 'models/' + (new URLSearchParams(location.search).get('model') ?? 'shawl') + '.' + (import.meta.env.VITE_MODEL_EXT ?? 'glb'));
+  } else gltf = await loader.loadAsync(base + 'models/' + modelName() + '.' + (import.meta.env.VITE_MODEL_EXT ?? 'glb'));
   scene.add(gltf.scene);
   const allMeshes: THREE.Mesh[] = [];
   gltf.scene.traverse(o => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).castShadow = true; (o as THREE.Mesh).receiveShadow = true; allMeshes.push(o as THREE.Mesh); const mn = ((o as THREE.Mesh).material as THREE.Material).name; meshes[mn === 'Jacket_Wool' ? 'Jacket' : o.name] = o as THREE.Mesh; } });
@@ -391,8 +394,13 @@ async function init() {
         // v3 GLB ships a real Jacket_Lapel primitive; with the older v2 GLB fall back to the runtime split.
         const lm = allMeshes.find(x => (x.material as THREE.Material).name === 'Jacket_Lapel');
         if (lm) { lapelMat = (lm.material as THREE.MeshPhysicalMaterial).clone(); lm.material = lapelMat; mesh.userData.lapelNative = true; styleMeshes['notch'] = lm; const pm = allMeshes.find(x => (x.material as THREE.Material).name === 'Jacket_Lapel_Peak'); if (pm) { pm.material = lapelMat; styleMeshes['peak'] = pm; } }
+        // Plug-in peak model (lapel + separate collar on a clean base): the lapel takes the lapel finish, the collar follows the jacket cloth.
+        peakCollar = allMeshes.find(x => (x.material as THREE.Material).name === 'Jacket_Lapel_Peak_Collar');
+        const plug = !lm && peakCollar ? allMeshes.find(x => (x.material as THREE.Material).name === 'Jacket_Lapel_Peak') : undefined;
+        if (peakCollar) peakCollar.material = m;
+        if (plug) { lapelMat = m.clone(); plug.material = lapelMat; styleMeshes['peak'] = plug; }
         const sm0 = allMeshes.find(x => (x.material as THREE.Material).name === 'Jacket_Lapel_Shawl'); if (sm0) { if (!lm) { lapelMat = m.clone(); } sm0.material = lapelMat; styleMeshes['shawl'] = sm0; }
-        else { lapelMat = m.clone(); console.log('lapel tris (runtime split)', splitLapel(mesh, m, lapelMat)); }
+        else if (!plug) { lapelMat = m.clone(); console.log('lapel tris (runtime split)', splitLapel(mesh, m, lapelMat)); }
         if (new URLSearchParams(location.search).get('debug') === 'lapel') { lapelMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.,0.,0.), 0.7);\n#include <dithering_fragment>'); }; } }
     }
     if (r.toggle) state.visible[r.id] = true;

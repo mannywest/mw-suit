@@ -15,6 +15,7 @@ A low count is necessary, not sufficient. Close-up renders have not been compare
 - MW_Tailleur_suit_v4_BASE_stepN_onebutton.glb: stepM without the lower jacket button and its buttonhole. Script: scripts/base_onebutton.py.
 - MW_Tailleur_suit_v4_PEAK_plug_v5.glb: Older peak lapel, on stepN. Inner edge overlaps the jacket edge near the neck (see-through 24 px, limit 50).
 - MW_Tailleur_suit_v4_PEAK_plug_v6.glb: CURRENT peak lapel. Same shape as v5; only the collar weave (TEXCOORD_1) changed so checks run straighter (twisted 25% to 8%). Validator 0 errors, see-through 24 px. Check-pattern test only, not real fabric.
+- configurator/public/models/peak_plug.glb: web copy of v6 without the modelled buttonhole (the builder draws its own). `?model=peak` loads it on branch base-new-neck; not merged, so not live. Old peak.glb kept.
 
 **stepL_backfaired** (MW_Tailleur_suit_v4_BASE_stepL_backfaired.glb, scripts/base_backsmooth.py, input stepK): upper back and shoulder dents faired onto one smooth surface, crease along the old join closed, long stitching triangles on the back cut shorter (body 40,336 tris). Validator 0 errors.
 
