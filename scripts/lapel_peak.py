@@ -155,7 +155,17 @@ for s in (1,-1):
     for it in range(8): pts[1:-1,1:-1]=(pts[1:-1,1:-1]*2+pts[:-2,1:-1]+pts[2:,1:-1]+pts[1:-1,:-2]+pts[1:-1,2:])/6
     pts[-1]=np.array([[np.interp(a,gv,gl[:,c]) for c in range(3)] for a in w])
     arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff((roll+out)/2,axis=0),axis=1))]
-    uv=np.stack([np.tile((33.8*arc*s)[:,None],(1,NW)),-33.5*(1.475-.05*np.tile(w,(NT,1)))+1.2],-1)
+    # weave: true cloth distance round the back of the neck; at the front, square to the jacket, measured in the
+    # collar's own plane so the checks are neither stretched nor skewed
+    across=np.c_[np.zeros(NT),np.cumsum(np.linalg.norm(np.diff(pts,axis=1),axis=2),axis=1)]
+    back=np.stack([np.tile((33.8*arc*s)[:,None],(1,NW)),-33.5*(1.475-across)+1.2],-1)
+    f_=pts[int(NT*.7):];nn=np.cross(np.gradient(f_,axis=0),np.gradient(f_,axis=1)).reshape(-1,3).sum(0);nn/=np.linalg.norm(nn)
+    if nn[2]<0: nn=-nn
+    ey=np.array((0,1.,0))-nn*nn[1];ey/=np.linalg.norm(ey);ex=np.cross(ey,nn)
+    face=np.stack([33.8*(pts@ex),-33.5*(pts@ey)+1.2],-1)
+    mix=np.clip((t-.45)/.3,0,1);mix=(mix*mix*(3-2*mix))[:,None,None]
+    face+=(back-face)[int(NT*.6)].mean(0)      # slide the front piece to meet the back one
+    uv=back*(1-mix)+face*mix
     outn=lambda c:(c-np.array((0,1.38,-.015)))*np.array((1,.7,1))
     add_part(pts.reshape(-1,3),grid_tris(NT,NW),uv.reshape(-1,2),outn)
     # collar stand: from the neckline of the base up to the fold

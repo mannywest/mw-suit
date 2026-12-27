@@ -13,7 +13,8 @@ A low count is necessary, not sufficient. Close-up renders have not been compare
 - MW_Tailleur_suit_v4_PEAK_plug_v3.glb: Older, on stepM. Collar is its own part, material Jacket_Lapel_Peak_Collar, in jacket cloth; only Jacket_Lapel_Peak takes satin. The app (src/main.ts) must show the collar part with the peak lapel (not yet done).
 - MW_Tailleur_suit_v4_PEAK_plug_v4.glb: Older. v3 with the satin taken up to the collar end, leaving a hairline slit at the notch as in the photo (on stepM).
 - MW_Tailleur_suit_v4_BASE_stepN_onebutton.glb: stepM without the lower jacket button and its buttonhole. Script: scripts/base_onebutton.py.
-- MW_Tailleur_suit_v4_PEAK_plug_v5.glb: CURRENT peak lapel, on stepN. Inner edge overlaps the jacket edge near the neck (see-through 24 px, limit 50).
+- MW_Tailleur_suit_v4_PEAK_plug_v5.glb: Older peak lapel, on stepN. Inner edge overlaps the jacket edge near the neck (see-through 24 px, limit 50).
+- MW_Tailleur_suit_v4_PEAK_plug_v6.glb: CURRENT peak lapel. Same shape as v5; only the collar weave (TEXCOORD_1) changed so checks run straighter (twisted 25% to 8%). Validator 0 errors, see-through 24 px. Check-pattern test only, not real fabric.
 
 **stepL_backfaired** (MW_Tailleur_suit_v4_BASE_stepL_backfaired.glb, scripts/base_backsmooth.py, input stepK): upper back and shoulder dents faired onto one smooth surface, crease along the old join closed, long stitching triangles on the back cut shorter (body 40,336 tris). Validator 0 errors.
 
