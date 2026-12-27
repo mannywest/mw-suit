@@ -8,6 +8,8 @@ A low count is necessary, not sufficient. Close-up renders have not been compare
 
 ## Newest base (27 Dec 2026)
 
+stepF (`..._BASE_stepF_frontedge.glb`, script `scripts/base_frontedge.py`): smoother front edge on top of stepE. Not yet approved by Manny. A speckled line remains along the new join; neck holes 37.
+
 `MW_Tailleur_suit_v4_BASE_stepE_newneck.glb`: neck and shoulders rebuilt by `scripts/base_newneck.py` from stepD. Neck holes 27, shirt poke 0, validator 0 errors.
 Still open: a small dent each side, a crease lower on the back, ragged front edge, double-sided material. Seam points: `MW_seam_points.json`.
 
