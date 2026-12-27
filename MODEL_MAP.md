@@ -7,6 +7,8 @@ Checked with `python3 scripts/check_all.py FILE.glb [PREVIOUS.glb]` (neck holes 
 A low count is necessary, not sufficient. Close-up renders have not been compared yet.
 
 ## Newest base (27 Dec 2026)
+**PEAK_plug_v1** (MW_Tailleur_suit_v4_PEAK_plug_v1.glb, scripts/lapel_peak.py, input stepL_backfaired): first plug-in peak lapel and collar (primitive Jacket_Lapel_Peak) on the clean base. Validator 0 errors. Neck hole pixels 82 (limit 50). Not yet seen by Manny. stepL remains the base without lapel.
+
 **stepL_backfaired** (MW_Tailleur_suit_v4_BASE_stepL_backfaired.glb, scripts/base_backsmooth.py, input stepK): upper back and shoulder dents faired onto one smooth surface, crease along the old join closed, long stitching triangles on the back cut shorter (body 40,336 tris). Validator 0 errors.
 
 **stepK_threads** (MW_Tailleur_suit_v4_BASE_stepK_threads.glb, scripts/base_threads.py, input stepJ): two loose threads in front of the chest removed, inside-out pieces beside and behind the sleeves turned outward, one missing side-wall triangle patched. Validator 0 errors.
